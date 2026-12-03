@@ -38,3 +38,6 @@ yolo/runs/detect/val/
 yolo/runs/detect/train3/*
 !yolo/runs/detect/train3/weights/
 yolo/runs/detect/train3/weights/last.pt
+
+
+/snaps
