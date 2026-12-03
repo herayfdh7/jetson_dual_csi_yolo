@@ -1,0 +1,40 @@
+# Build artifacts
+build/
+*.o
+*.a
+*.so
+
+# CLion / CMake cache
+cmake_install.cmake
+CMakeCache.txt
+CMakeFiles/
+Makefile
+install_manifest.txt
+
+# Platform-specific TensorRT engine (regenerate on target hardware)
+models/*.engine
+
+# Claude Code internal
+.claude/
+
+# Documentation source
+docs/
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+
+# VS Code
+.vscode/
+
+# macOS
+.DS_Store
+
+# ── YOLO 训练产物（只保留最终权重 best.pt）──
+yolo/runs/detect/train/
+yolo/runs/detect/train2/
+yolo/runs/detect/val/
+yolo/runs/detect/train3/*
+!yolo/runs/detect/train3/weights/
+yolo/runs/detect/train3/weights/last.pt
