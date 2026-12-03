@@ -15,10 +15,10 @@
 class V4L2Manager {
 public:
     struct FrameBuffer {
-        void*    ptr      = nullptr;   // mmap 用户空间地址（同时是 Pinned Memory）
+        void*    ptr      = nullptr;   // mmap 用户空间地址（同时是 Pinned Memory），CPU地址
         void*    dev_ptr  = nullptr;   // 对应 CUDA 设备指针（Jetson UMA 直接访问）
         size_t   length   = 0;
-        int      index    = -1;        // v4l2 缓冲区编号
+        int      index    = -1;        // v4l2驱动给的缓冲区编号
     };
 
     V4L2Manager() = default;

@@ -15,7 +15,7 @@ bool DoubleBufPipeline::init(const Config& cfg, DetCallback callback) {
         fprintf(stderr, "[Pipeline] V4L2 open failed\n"); return false;
     }
     if (!preprocessor_.init(v4l2_.width(), v4l2_.height(),
-                             cfg.net_size, cfg.net_size)) {
+                             cfg.net_size, cfg.net_size, cfg.bayer_rggb)) {
         fprintf(stderr, "[Pipeline] Preprocessor init failed\n"); return false;
     }
     if (!engine_.loadEngine(cfg.engine_path)) {
@@ -24,6 +24,8 @@ bool DoubleBufPipeline::init(const Config& cfg, DetCallback callback) {
 
     nms_.init(cfg.conf_thresh, cfg.nms_thresh,
               cfg.num_classes, cfg.class_names);
+
+    dump_tensor_path_ = cfg.dump_tensor_path;
 
     cudaError_t err = cudaStreamCreate(&stream_);
     if (err != cudaSuccess) {
@@ -150,6 +152,24 @@ void DoubleBufPipeline::inferLoop() {
         // 4. 同步等待 GPU 完成
         cudaStreamSynchronize(stream_);
         auto t1 = clk::now();
+
+        // 4.5 调试：导出一次预处理张量，用于验证 CUDA kernel 输出
+        if (!dump_tensor_path_.empty() && !dumped_ && frame_id == 20) {
+            const int nw = preprocessor_.letterbox().dst_w;
+            const int nh = preprocessor_.letterbox().dst_h;
+            size_t n = static_cast<size_t>(3) * nh * nw;
+            std::vector<float> h(n);
+            cudaMemcpy(h.data(), preprocessor_.output_dev(),
+                       n * sizeof(float), cudaMemcpyDeviceToHost);
+            FILE* fp = fopen(dump_tensor_path_.c_str(), "wb");
+            if (fp) {
+                fwrite(h.data(), sizeof(float), n, fp);
+                fclose(fp);
+                printf("[Pipeline] dumped %dx%dx3 float tensor -> %s\n",
+                       nw, nh, dump_tensor_path_.c_str());
+            }
+            dumped_ = true;
+        }
 
         // 5. NMS 后处理
         const auto& lb = preprocessor_.letterbox();

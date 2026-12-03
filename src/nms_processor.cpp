@@ -1,6 +1,7 @@
 #include "nms_processor.hpp"
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 
 void NmsProcessor::init(float conf_thresh, float nms_thresh,
                         int num_classes,
@@ -23,6 +24,23 @@ std::vector<Detection> NmsProcessor::process(
     // YOLO11 输出 layout: [channels, boxes]
     //   channels = 4 (cx, cy, w, h) + num_classes
     //   值域：cx/cy/w/h 为 640 坐标系下像素值，class scores 为 sigmoid 后概率
+
+    // ── 一次性诊断：打印每个通道的数值范围 ──
+    // 用来判断类别分数是「已过 sigmoid 的概率」还是「原始 logits」
+    static const bool dbg_on = (std::getenv("YOLO_NMS_DEBUG") != nullptr);
+    static bool dbg_done = false;
+    if (dbg_on && !dbg_done) {
+        dbg_done = true;
+        for (int c = 0; c < channels; ++c) {
+            float mn = 1e30f, mx = -1e30f;
+            for (int b = 0; b < boxes; ++b) {
+                float v = raw_output[(size_t)c * boxes + b];
+                if (v < mn) mn = v;
+                if (v > mx) mx = v;
+            }
+            printf("[NMS-dbg] ch%-2d  min=%9.4f  max=%9.4f\n", c, mn, mx);
+        }
+    }
 
     int nc = channels - 4;
     std::vector<Detection> candidates;
